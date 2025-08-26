@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>Attendance Tracker</h1>
+                    <div class="current-time" id="currentTime"></div>
+                </div>
+                <div class="header-controls">
+                    <div class="sync-status" id="syncStatus">
+                        <span class="status-indicator offline"></span>
+                        <span>Offline</span>
+                    </div>
+                    <div class="header-stats" id="headerStats">
+                        <div class="stat-item">
+                            <span class="stat-label">Today</span>
+                            <span class="stat-value" id="todayCount">0</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" id="settingsBtn">Settings</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Current Employee Section -->
+            <section class="current-employee">
+                <div class="employee-card" id="employeeCard">
+                    <div class="employee-photo">
+                        <img id="employeePhoto" src="assets/default-avatar.png" alt="Employee Photo">
+                        <div class="scan-indicator" id="scanIndicator">
+                            <div class="scan-line"></div>
+                        </div>
+                    </div>
+                    <div class="employee-info">
+                        <h2 id="employeeName">Ready to Scan</h2>
+                        <p id="employeeDetails">Please scan your ID to continue</p>
+                        <div class="employee-status" id="employeeStatus"></div>
+                        <!-- Added current attendance status display -->
+                        <div class="current-status" id="currentStatus">
+                            <div class="status-item">
+                                <span class="status-label">Status:</span>
+                                <span class="status-value" id="attendanceStatus">Not Clocked In</span>
+                            </div>
+                            <div class="status-item" id="timeInDisplay" style="display: none;">
+                                <span class="status-label">Time In:</span>
+                                <span class="status-value" id="timeInValue">--:--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Section -->
+            <section class="action-section">
+                <div class="action-buttons">
+                    <button class="btn btn-primary btn-large" id="timeInBtn">
+                        <span class="btn-icon">🕐</span>
+                        TIME IN
+                    </button>
+                    <button class="btn btn-danger btn-large" id="timeOutBtn">
+                        <span class="btn-icon">🕐</span>
+                        TIME OUT
+                    </button>
+                </div>
+                
+                <!-- Hardware Selection -->
+                <div class="hardware-selection">
+                    <label for="hardwareMethod">Input Method:</label>
+                    <select id="hardwareMethod" class="form-select">
+                        <option value="barcode">Barcode Scanner</option>
+                        <option value="camera">Camera</option>
+                        <option value="nfc">NFC Reader</option>
+                        <option value="manual">Manual Input</option>
+                    </select>
+                    <!-- Added hardware status indicator -->
+                    <div class="hardware-status" id="hardwareStatus">
+                        <span class="hardware-indicator ready" id="hardwareIndicator"></span>
+                        <span id="hardwareStatusText">Ready</span>
+                    </div>
+                </div>
+
+                <!-- Manual Input (hidden by default) -->
+                <div class="manual-input" id="manualInput" style="display: none;">
+                    <input type="text" id="manualIdInput" placeholder="Enter Employee ID" class="form-input">
+                    <button class="btn btn-secondary" id="manualSubmitBtn">Submit</button>
+                </div>
+
+                <!-- Added quick stats section -->
+                <div class="quick-stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalEmployees">0</div>
+                        <div class="stat-label">Total Employees</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="presentToday">0</div>
+                        <div class="stat-label">Present Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="lateToday">0</div>
+                        <div class="stat-label">Late Today</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="overtimeToday">0</div>
+                        <div class="stat-label">Overtime</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recent Records -->
+            <section class="recent-records">
+                <div class="records-header">
+                    <h3>Recent Attendance Records</h3>
+                    <div class="records-controls">
+                        <button class="btn btn-secondary btn-small" id="refreshRecordsBtn">Refresh</button>
+                        <button class="btn btn-secondary btn-small" id="exportBtn">Export</button>
+                    </div>
+                </div>
+                <div class="records-container">
+                    <table class="records-table" id="recordsTable">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Date</th>
+                                <th>Time In</th>
+                                <th>Time Out</th>
+                                <th>Hours</th>
+                                <th>Overtime</th>
+                                <th>Status</th>
+                                <th>Sync</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTableBody">
+                            <!-- Records will be populated here -->
+                        </tbody>
+                    </table>
+                    <!-- Added empty state for records -->
+                    <div class="empty-state" id="emptyState" style="display: none;">
+                        <div class="empty-icon">📋</div>
+                        <h4>No Records Found</h4>
+                        <p>Attendance records will appear here once employees start clocking in.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Settings Modal -->
+        <div class="modal" id="settingsModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Settings</h2>
+                    <button class="modal-close" id="closeSettingsBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="settings-tabs">
+                        <button class="tab-btn active" data-tab="general">General</button>
+                        <button class="tab-btn" data-tab="schedule">Schedule</button>
+                        <button class="tab-btn" data-tab="sync">Sync</button>
+                        <button class="tab-btn" data-tab="maintenance">Maintenance</button>
+                    </div>
+
+                    <form id="settingsForm">
+                        <!-- General Tab -->
+                        <div class="tab-content active" id="generalTab">
+                            <div class="form-group">
+                                <label for="serverUrl">Server URL:</label>
+                                <input type="url" id="serverUrl" class="form-input" placeholder="http://localhost:3000">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="lateThreshold">Late Threshold (minutes):</label>
+                                <input type="number" id="lateThreshold" class="form-input" value="5" min="0" max="60">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="maxRecordsDisplay">Max Records Display:</label>
+                                <input type="number" id="maxRecordsDisplay" class="form-input" value="50" min="10" max="200">
+                            </div>
+                        </div>
+
+                        <!-- Schedule Tab -->
+                        <div class="tab-content" id="scheduleTab">
+                            <div class="form-group">
+                                <label>Work Schedule:</label>
+                                <div class="schedule-inputs">
+                                    <div class="time-input-group">
+                                        <label for="morningStart">Morning Start:</label>
+                                        <input type="time" id="morningStart" class="form-input" value="08:00">
+                                    </div>
+                                    <div class="time-input-group">
+                                        <label for="morningEnd">Morning End:</label>
+                                        <input type="time" id="morningEnd" class="form-input" value="12:00">
+                                    </div>
+                                    <div class="time-input-group">
+                                        <label for="afternoonStart">Afternoon Start:</label>
+                                        <input type="time" id="afternoonStart" class="form-input" value="13:00">
+                                    </div>
+                                    <div class="time-input-group">
+                                        <label for="afternoonEnd">Afternoon End:</label>
+                                        <input type="time" id="afternoonEnd" class="form-input" value="17:00">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sync Tab -->
+                        <div class="tab-content" id="syncTab">
+                            <div class="form-group">
+                                <label for="autoSyncInterval">Auto Sync Interval (seconds, 0 to disable):</label>
+                                <input type="number" id="autoSyncInterval" class="form-input" value="300" min="0">
+                            </div>
+
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="websocketEnabled"> Enable WebSocket Real-time Connection
+                                </label>
+                            </div>
+
+                            <div class="sync-actions">
+                                <button type="button" class="btn btn-primary" id="syncEmployeesBtn">Sync Employees</button>
+                                <button type="button" class="btn btn-secondary" id="testConnectionBtn">Test Connection</button>
+                            </div>
+                        </div>
+
+                        <!-- Maintenance Tab -->
+                        <div class="tab-content" id="maintenanceTab">
+                            <div class="form-group">
+                                <label for="cleanupDays">Clean records older than (days):</label>
+                                <input type="number" id="cleanupDays" class="form-input" value="90" min="30">
+                            </div>
+
+                            <div class="maintenance-actions">
+                                <button type="button" class="btn btn-warning" id="cleanupBtn">Clean Old Records</button>
+                                <button type="button" class="btn btn-secondary" id="vacuumBtn">Optimize Database</button>
+                                <button type="button" class="btn btn-info" id="backupBtn">Create Backup</button>
+                                <button type="button" class="btn btn-secondary" id="statsBtn">View Stats</button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">Save Settings</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Modal -->
+        <div class="modal" id="exportModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Export Attendance Records</h2>
+                    <button class="modal-close" id="closeExportBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="exportForm">
+                        <div class="form-group">
+                            <label for="exportFormat">Export Format:</label>
+                            <select id="exportFormat" class="form-select">
+                                <option value="csv">CSV</option>
+                                <option value="excel">Excel</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dateFrom">Date From:</label>
+                            <input type="date" id="dateFrom" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dateTo">Date To:</label>
+                            <input type="date" id="dateTo" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="employeeFilter">Employee (optional):</label>
+                            <select id="employeeFilter" class="form-select">
+                                <option value="">All Employees</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Export</button>
+                            <button type="button" class="btn btn-secondary" id="cancelExportBtn">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification -->
+        <div class="notification" id="notification">
+            <div class="notification-content">
+                <span class="notification-message" id="notificationMessage"></span>
+                <button class="notification-close" id="notificationClose">&times;</button>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <div class="loading-text" id="loadingText">Processing...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>
